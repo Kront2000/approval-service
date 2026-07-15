@@ -458,25 +458,6 @@ export const authMiddleware = (requiredPermission?: string) => {
 }
 ```
 
-### 6.3 Публикация событий (будущая интеграция)
-
-События можно публиковать в:
-
-- **Message Queue** (RabbitMQ, Kafka)
-  ```typescript
-  await messageQueue.publish('approval-events', event);
-  ```
-
-- **Event Bus** (Redis PubSub)
-  ```typescript
-  await redis.publish('approval-events', JSON.stringify(event));
-  ```
-
-- **Webhook** (для внешних сервисов)
-  ```typescript
-  await webhookService.notify('approval-events', event);
-  ```
-
 ## 7. Безопасность
 
 **В ответах, логах и событиях НЕ попадают:**
