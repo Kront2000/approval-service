@@ -320,10 +320,10 @@ model ApprovalEvent {
 
 ### Ограничения
 
-- ⏱️ Окно идемпотентности: **10 секунд**
-- 🔒 Идемпотентность работает только для **создания** заявок
-- 📍 Привязана к паре `(workspace_id, request_hash)`
-- ✅ Обеспечивает at-most-once семантику для создания
+- Окно идемпотентности: **10 секунд**
+- Идемпотентность работает только для **создания** заявок
+- Привязана к паре `(workspace_id, request_hash)`
+- Обеспечивает at-most-once семантику для создания
 
 ## 5. Управление доступом
 
@@ -350,9 +350,9 @@ const request = await prisma.approvalRequest.findFirst({
 ```
 
 **Преимущества:**
-- 🔒 Двойная проверка (в middleware + в БД)
-- 📊 Быстрая индексация по workspaceId
-- 🛡️ Защита от SQL injection через Prisma
+-  Двойная проверка (в middleware + в БД)
+-  Быстрая индексация по workspaceId
+-  Защита от SQL injection через Prisma
 
 ### 5.2 Управление разрешениями (Permissions)
 
@@ -479,37 +479,15 @@ export const authMiddleware = (requiredPermission?: string) => {
 
 ## 7. Безопасность
 
-### 7.1 Защита данных
-
-| Угроза | Решение |
-|--------|---------|
-| SQL Injection | Prisma ORM (параметризованные запросы) |
-| XSS | JSON responses, без HTML |
-| CSRF | State-less API, stateless auth |
-| Unauthorized Access | Mock-auth middleware, workspace validation |
-| Data Leak | Фильтрация чувствительных данных |
-
-### 7.2 Скрытие чувствительных данных
-
 **В ответах, логах и событиях НЕ попадают:**
-- ❌ Секреты и токены
-- ❌ Email адреса
-- ❌ Storage keys
-- ❌ Signed URLs
-- ❌ Provider URLs
-- ❌ Сырые provider payloads
+-  Секреты и токены
+-  Email адреса
+-  Storage keys
+-  Signed URLs
+-  Provider URLs
+-  Сырые provider payloads
 
-**Пример:** Если клиент пошлет email в payload, он будет храниться в `sourceId`, но не должен попадать в логи:
-
-```typescript
-// ❌ Неправильно
-console.log('Created request:', request);  // может содержать email
-
-// ✅ Правильно
-console.log('Created request ID:', request.id);  // логируем только ID
-```
-
-### 7.3 Аутентификация
+### Аутентификация
 
 **Текущая реализация** (mock для разработки):
 - Headers: `X-User-Id`, `X-Workspace-Id`, `X-Permissions`
@@ -586,22 +564,6 @@ CREATE UNIQUE INDEX approval_requests_idempotency_key_key
 ON approval_requests(idempotency_key);
 ```
 
-### Оптимизация запросов
-
-```typescript
-// ✅ Правильно — находит заявку за O(1) с индексом
-const request = await prisma.approvalRequest.findFirst({
-  where: {
-    id: request_id,
-    workspaceId: workspace_id  // индекс
-  }
-});
-
-// ❌ Неправильно — полное сканирование таблицы
-const requests = await prisma.approvalRequest.findMany({
-  where: { sourceId: source_id }  // нет индекса
-});
-```
 
 ### Транзакции
 
@@ -725,28 +687,8 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
 });
 ```
 
-## 13. Известные ограничения и улучшения
 
-### Текущие ограничения
-
-- 🟡 Mock-аутентификация через заголовки (только для разработки)
-- 🟡 Окно идемпотентности фиксировано (10 сек)
-- 🟡 Нет поддержки soft-delete
-- 🟡 События хранятся только в БД (нет интеграции с очередями)
-- 🟡 Нет пагинации при получении списка заявок
-
-### Рекомендации для production
-
-- ✅ Интегрировать JWT/OAuth2
-- ✅ Добавить пагинацию и фильтрацию (GET /requests?page=1&limit=50)
-- ✅ Публиковать события в Kafka/RabbitMQ
-- ✅ Добавить логирование в ELK/Datadog
-- ✅ Настроить мониторинг и алерты
-- ✅ Добавить rate limiting
-- ✅ Использовать PostgreSQL connection pool
-- ✅ Добавить кеширование (Redis)
-
-## 14. Архитектурные решения
+## 13. Архитектурные решения
 
 ### Выбор технологий
 
@@ -757,17 +699,3 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
 | DB | PostgreSQL | ACID, надежность, JSON support |
 | Testing | Jest | Популярный, хороший DX |
 | Container | Docker | Стандартизация, воспроизводимость |
-
-### Причины архитектурных решений
-
-1. **Микросервис** — изоляция, масштабируемость, независимый деплой
-2. **REST API** — простота, стандартизация, кэшируемость
-3. **Event Sourcing** (через ApprovalEvent) — audit trail, возможность replay
-4. **Workspace isolation** — безопасность, multi-tenancy
-5. **Idempotency** — надежность при сетевых ошибках
-
----
-
-**Версия документа:** 1.0  
-**Дата обновления:** 2024-07-15  
-**Автор:** Kront2000
