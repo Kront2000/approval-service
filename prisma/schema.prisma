@@ -1,0 +1,49 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model ApprovalRequest {
+  id              String        @id @default(uuid())
+  workspaceId     String        @map("workspace_id")
+  sourceType      String        @map("source_type")
+  sourceId        String        @map("source_id")
+  title           String
+  description     String?
+  reviewerUserIds String[]      @map("reviewer_user_ids")
+  status          RequestStatus @default(PENDING)
+  idempotencyKey  String?       @unique @map("idempotency_key")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+  events          ApprovalEvent[]
+
+
+  @@index([workspaceId])
+  @@map("approval_requests")
+}
+
+
+model ApprovalEvent {
+  id              String   @id @default(uuid())
+  requestId       String   @map("request_id")
+  workspaceId     String   @map("workspace_id")
+  actorUserId     String   @map("actor_user_id") 
+  action          String   
+  payload         Json? 
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  request         ApprovalRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@map("approval_events")
+}

@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "types": ["jest", "node"],
+    "rewriteRelativeImportExtensions": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "target": "ES2023",
+    "esModuleInterop": true,
+    "ignoreDeprecations": "6.0",
+    "rootDir": "./",
+    "outDir": "./dist",
+    "strict": true,
+  }
+}

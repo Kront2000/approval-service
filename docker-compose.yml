@@ -1,0 +1,52 @@
+version: '3.7'
+services: 
+  postgres_db: 
+    image: postgres:15 
+    hostname: postgres_db 
+    container_name: postgres_db 
+    restart: always 
+    environment: 
+      POSTGRES_DB: postgres 
+      POSTGRES_USER: postgres 
+      POSTGRES_PASSWORD: prisma 
+    ports: 
+      - '5432:5432'
+    networks: 
+      - prisma-network
+    healthcheck: 
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"] 
+      interval: 5s 
+      timeout: 2s 
+      retries: 20 
+
+  db_test:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: admin_test
+      POSTGRES_PASSWORD: password123_test
+      POSTGRES_DB: approval_service_test
+    ports:
+      - "5433:5432"
+    networks:
+      - prisma-network
+  server: 
+    build: 
+      context: . 
+      dockerfile: Dockerfile 
+    ports: 
+      - '3000:3000'
+    volumes:
+      - .:/usr/src/app
+      - /usr/src/app/node_modules
+    stdin_open: true 
+    tty: true  # Keeps the container running for debugging
+    depends_on: 
+      postgres_db: 
+        condition: service_healthy 
+    env_file: 
+      - .env.prod 
+    networks: 
+      - prisma-network 
+networks: 
+  prisma-network: 
+    name: prisma-network 
